@@ -3,8 +3,10 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 
 import { Product } from '@/types';
+import { isValidPrice, isValidQuantity } from '@/lib/pricing';
 
 interface CartItem extends Product {
+  price: number;
   quantity: number;
 }
 
@@ -34,8 +36,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       if (savedCart) {
         const parsed = JSON.parse(savedCart);
         // Validar que el carrito es un array de objetos con id y quantity
-        if (Array.isArray(parsed) && parsed.every(item => item.id && typeof item.quantity === 'number')) {
-          setCart(parsed);
+        if (Array.isArray(parsed)) {
+          setCart(parsed.filter((item): item is CartItem =>
+            item !== null && typeof item === 'object' &&
+            typeof item.id === 'string' && item.id.length > 0 &&
+            typeof item.name === 'string' &&
+            isValidPrice(item.price) && isValidQuantity(item.quantity)
+          ));
         } else {
           setCart([]);
         }
@@ -56,11 +63,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   // Agregar producto al carrito
   const addToCart = useCallback((product: Product) => {
-    if (!product.id || typeof product.price !== 'number') {
+    if (!product.id || !isValidPrice(product.price)) {
       console.error('Producto inválido:', product);
       return;
     }
     
+    const price = product.price;
     setLastAddedItem({ id: product.id, timestamp: Date.now() });
     
     setCart(prevCart => {
@@ -68,11 +76,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       if (existing) {
         return prevCart.map(item =>
           item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, price, quantity: isValidQuantity(item.quantity + 1) ? item.quantity + 1 : item.quantity }
             : item
         );
       }
-      return [...prevCart, { ...product, quantity: 1 }];
+      return [...prevCart, { ...product, price, quantity: 1 }];
     });
   }, []);
 
@@ -83,10 +91,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   // Actualizar cantidad de un producto
   const updateQuantity = (productId: string, newQuantity: number) => {
-    if (newQuantity <= 0) {
+    if (newQuantity === 0) {
       removeFromCart(productId);
       return;
     }
+    if (!isValidQuantity(newQuantity)) return;
     setCart(prevCart =>
       prevCart.map(item =>
         item.id === productId
