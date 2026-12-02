@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useCart } from "@/context/CartContext";
 import { X, CheckCircle, Loader2, ShoppingBag, MapPin, Mail, User, Phone } from "lucide-react";
 import { Button } from "./ui/button";
+import { formatPrice, isValidPrice, isValidQuantity } from "@/lib/pricing";
 import {
   Dialog,
   DialogContent,
@@ -64,7 +65,7 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, totalPrice }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const validationError = validateForm();
+    const validationError = validateForm() || (cartItems.length === 0 || !isValidPrice(totalPrice) || cartItems.some(item => !isValidPrice(item.price) || !isValidQuantity(item.quantity)) ? "El carrito contiene productos o cantidades inválidas." : null);
     if (validationError) {
       setError(validationError);
       return;
@@ -235,7 +236,7 @@ export default function CheckoutModal({ isOpen, onClose, cartItems, totalPrice }
                         </div>
                       </div>
                       <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        Q{((item.price || 0) * item.quantity).toFixed(2)}
+                        {formatPrice(isValidPrice(item.price) ? item.price * item.quantity : null)}
                       </p>
                     </div>
                   ))}

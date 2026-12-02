@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCart } from "@/context/CartContext";
 import { Trash2, Minus, Plus } from "lucide-react";
 import { Button } from "./ui/button";
+import { formatPrice } from "@/lib/pricing";
 
 type Product = {
   id: string;
@@ -44,7 +45,7 @@ export default function CartItem({ product }: CartItemProps) {
       <div className="flex-1">
         <p className="font-semibold">{product.name}</p>
         <p className="text-sm text-muted-foreground">
-          Q{product.price ? product.price.toFixed(2) : '0.00'}
+          {formatPrice(product.price)}
         </p>
 
         {/* Controles de cantidad */}

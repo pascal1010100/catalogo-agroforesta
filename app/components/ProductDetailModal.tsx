@@ -5,6 +5,7 @@ import { X, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useState } from "react";
 import { Product } from "@/types";
+import { formatPrice, isValidPrice } from "@/lib/pricing";
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -18,7 +19,10 @@ export default function ProductDetailModal({ product, isOpen, onClose }: Product
 
   if (!isOpen || !product) return null;
 
+  const canAdd = isValidPrice(product.price);
+
   const handleAddToCart = () => {
+    if (!canAdd) return;
     setIsAdding(true);
     addToCart(product);
     setTimeout(() => {
@@ -92,7 +96,7 @@ export default function ProductDetailModal({ product, isOpen, onClose }: Product
                 <div className="flex justify-between items-center">
                   <span className="text-gray-600 dark:text-gray-300">Precio regular:</span>
                   <span className="text-lg font-bold text-green-600 dark:text-green-400">
-                    Q{product.price?.toFixed(2) || '0.00'}
+                    {formatPrice(product.price)}
                   </span>
                 </div>
                 
@@ -122,11 +126,11 @@ export default function ProductDetailModal({ product, isOpen, onClose }: Product
               </div>
               <button
                 onClick={handleAddToCart}
-                disabled={isAdding}
+                disabled={isAdding || !canAdd}
                 className="w-full mt-6 bg-primary text-primary-foreground py-3 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-primary/90 transition-all active:scale-[0.98] disabled:opacity-70"
               >
                 <ShoppingCart className="w-5 h-5" />
-                {isAdding ? "¡Agregado!" : "Añadir al carrito"}
+                {isAdding ? "¡Agregado!" : canAdd ? "Añadir al carrito" : "Precio por confirmar"}
               </button>
             </div>
           </div>
