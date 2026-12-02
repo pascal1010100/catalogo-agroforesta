@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ShoppingCart, Eye } from "lucide-react";
 import { Product } from "@/types";
 import { cn } from "@/lib/utils";
+import { formatPrice, isValidPrice } from "@/lib/pricing";
 
 interface ProductCardProps {
   product: Product;
@@ -17,17 +18,13 @@ export default function ProductCard({ product, onShowDetails }: ProductCardProps
   const { addToCart } = useCart();
   const [isAdding, setIsAdding] = useState(false);
 
+  const canAdd = isValidPrice(product.price);
+
   const handleAddToCart = () => {
+    if (!canAdd) return;
     setIsAdding(true);
     addToCart(product);
     setTimeout(() => setIsAdding(false), 800);
-  };
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('es-GT', {
-      style: 'currency',
-      currency: 'GTQ',
-    }).format(price || 0);
   };
 
   return (
@@ -77,7 +74,7 @@ export default function ProductCard({ product, onShowDetails }: ProductCardProps
             <Button 
               size="icon" 
               variant="outline" 
-              onClick={onShowDetails} 
+              onClick={onShowDetails} aria-label="Ver detalles" 
               className="rounded-xl h-11 w-11 border-border/60 hover:bg-secondary hover:text-primary transition-all"
             >
               <Eye className="h-5 w-5" />
@@ -85,7 +82,8 @@ export default function ProductCard({ product, onShowDetails }: ProductCardProps
             <Button 
               size="icon" 
               onClick={handleAddToCart} 
-              disabled={isAdding} 
+              disabled={isAdding || !canAdd}
+              aria-label="Añadir al carrito" 
               className={cn(
                 "rounded-xl h-11 w-11 transition-all shadow-lg",
                 isAdding ? "bg-green-500 scale-95" : "bg-primary shadow-primary/20"
